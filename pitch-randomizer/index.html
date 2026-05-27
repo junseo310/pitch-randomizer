@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pitch Randomizer</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --accent: #7c3aed;
+      --accent-glow: rgba(124, 58, 237, 0.35);
+      --accent2: #06b6d4;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 60px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 30%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.1;
+    }
+
+    header p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 40px;
+      width: 100%;
+      max-width: 680px;
+      position: relative;
+      overflow: hidden;
+      transition: opacity 0.2s;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    .card.animating { opacity: 0; transform: translateY(6px); }
+    .card { transition: opacity 0.15s, transform 0.15s; }
+
+    .company-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .logo {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .company-name {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .tagline {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+      font-style: italic;
+    }
+
+    .badge {
+      margin-left: auto;
+      background: rgba(124, 58, 237, 0.15);
+      border: 1px solid rgba(124, 58, 237, 0.3);
+      color: #a78bfa;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 20px 0;
+    }
+
+    .pitch-section {
+      margin-bottom: 18px;
+    }
+
+    .pitch-section label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .pitch-section p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .pitch-section .highlight {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat .val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      display: block;
+    }
+
+    .stat .lbl {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 3px;
+    }
+
+    .ask-bar {
+      margin-top: 20px;
+      background: linear-gradient(135deg, rgba(124,58,237,0.12), rgba(6,182,212,0.08));
+      border: 1px solid rgba(124,58,237,0.25);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ask-bar .ask-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent2);
+      white-space: nowrap;
+    }
+
+    .ask-bar .ask-amount {
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .ask-bar .ask-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .buzzwords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 20px;
+    }
+
+    .buzzword {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .controls {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .btn-generate {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #5b21b6);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 30px var(--accent-glow);
+      transition: transform 0.1s, box-shadow 0.1s;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-generate:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 50px var(--accent-glow);
+    }
+
+    .btn-generate:active {
+      transform: translateY(0);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hint kbd {
+      background: var(--border);
+      border: 1px solid #2a2a3e;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .counter {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .counter span {
+      color: var(--accent2);
+      font-weight: 700;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 24px 20px; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Y Combinator, but chaotic</div>
+  <h1>Pitch Randomizer</h1>
+  <p>Generate a funding-ready startup pitch. No ideas required.</p>
+</header>
+
+<div class="card" id="card">
+  <div class="company-row">
+    <div class="logo" id="logo"></div>
+    <div>
+      <div class="company-name" id="company-name"></div>
+      <div class="tagline" id="tagline"></div>
+    </div>
+    <div class="badge" id="stage-badge"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="pitch-section">
+    <label>The Problem</label>
+    <p id="problem"></p>
+  </div>
+
+  <div class="pitch-section">
+    <label>Our Solution</label>
+    <p id="solution"></p>
+  </div>
+
+  <div class="pitch-section">
+    <label>Why Now</label>
+    <p id="why-now"></p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <span class="val" id="tam"></span>
+      <span class="lbl">TAM</span>
+    </div>
+    <div class="stat">
+      <span class="val" id="growth"></span>
+      <span class="lbl">YoY Growth</span>
+    </div>
+    <div class="stat">
+      <span class="val" id="users"></span>
+      <span class="lbl">Beta Users</span>
+    </div>
+  </div>
+
+  <div class="ask-bar">
+    <span class="ask-label">The Ask</span>
+    <span class="ask-amount" id="ask-amount"></span>
+    <span class="ask-note" id="ask-note"></span>
+  </div>
+
+  <div class="buzzwords" id="buzzwords"></div>
+</div>
+
+<div class="controls">
+  <button class="btn-generate" id="btn">✦ Generate New Pitch</button>
+  <div class="hint">or press <kbd>Space</kbd> / <kbd>→</kbd></div>
+  <div class="counter">Pitch <span id="count">1</span> generated this session</div>
+</div>
+
+<script>
+const data = {
+  adjectives: ['Hyper','Turbo','Meta','Ultra','Nano','Quantum','Omni','Nexus','Apex','Neo','Velo','Flux','Zeta','Nova','Aero','Lumi','Krypto','Proto','Giga','Supra'],
+  nouns: ['Forge','Hive','Base','Stack','Pod','Lab','Desk','Leap','Shift','Bloom','Vault','Nest','Wave','Grid','Mind','Link','Craft','Loop','Pulse','Core'],
+  suffixes: ['.ai', '.io', ' HQ', ' Labs', ' Co', 'ify', 'ly', 'Hub'],
+  emojis: ['🚀','⚡','🔮','🌐','🧠','💡','🔥','🌱','💎','🏗️','🎯','🛸','⚙️','🌊','🦋','🤖','📡','🔬','🧬','✨'],
+
+  verticals: ['B2B SaaS','FinTech','HealthTech','EdTech','ClimateTech','LegalTech','HRTech','PropTech','AgriTech','InsurTech','FoodTech','GovTech','SpaceTech','CreatorTech','RetailTech'],
+
+  targets: ['remote workers','Gen Z founders','enterprise CTOs','solo freelancers','dog owners','immigrants','gig economy workers','retirement-age influencers','stressed HR managers','overwhelmed parents','amateur chefs','aspiring astronauts','indie hackers','suburban farmers','overscheduled students'],
+
+  problems: [
+    (t) => `Every year, ${t} waste over 200 hours on tasks that simply don't need to exist.`,
+    (t) => `The tools built for ${t} haven't changed since 2009. They deserve better.`,
+    (t) => `${cap(t)} lose an average of $12,000 annually because nobody built the right tool.`,
+    (t) => `The status quo forces ${t} to use 6 different apps for one workflow. We counted.`,
+    (t) => `${cap(t)} are stuck in a broken system designed for someone else entirely.`,
+    (t) => `Nobody talks about how much ${t} struggle with this. We do.`,
+  ],
+
+  solutions: [
+    (v, t) => `We built the first <span class="highlight">${v} platform</span> designed from the ground up for ${t} — combining AI, real-time collaboration, and a dead-simple interface.`,
+    (v, t) => `Our <span class="highlight">${v} OS</span> replaces the entire stack ${t} currently duct-tape together. One login. Zero friction.`,
+    (v, t) => `We're the <span class="highlight">Stripe for ${v}</span> — invisible infrastructure that just works, so ${t} can focus on what matters.`,
+    (v, t) => `Think of us as a <span class="highlight">co-pilot for ${t}</span>. Our ${v} engine surfaces the right action at the right moment, every time.`,
+    (v, t) => `We turned a 47-step process into a <span class="highlight">single tap</span>. Our ${v} layer handles everything ${t} used to do manually.`,
+  ],
+
+  whyNows: [
+    'The convergence of LLMs, cheaper compute, and regulatory shifts has created a once-in-a-decade window.',
+    'Remote work permanently reshuffled expectations. The old playbook is dead, and incumbents are too slow to adapt.',
+    'GPT-4 made this technically possible 18 months ago. We spent that time building distribution — and it shows.',
+    "Three Fortune 500s just signed LOIs. The enterprise has moved from 'curious' to 'we need this yesterday.'",
+    'Our waitlist hit 12,000 in 72 hours without a single paid ad. The pull is organic. The timing is now.',
+    "Regulation just opened a $40B gap in the market. We filed patents on the exact infrastructure needed to fill it.",
+    "Our biggest competitor just got acqui-hired. Their customers are actively looking for a replacement. We're it.",
+  ],
+
+  tams: ['$4B','$12B','$28B','$47B','$80B','$120B','$340B','$1.2T'],
+  growths: ['38%','52%','67%','84%','110%','190%','3x','4.7x'],
+  betaUsers: ['400','1.2K','3.8K','8K','14K','22K','47K','100K+'],
+
+  asks: [
+    ['$750K','pre-seed, 10% equity'],
+    ['$1.5M','seed, leading with Sequoia'],
+    ['$3M','seed round, $12M cap'],
+    ['$5M','Series A, revenue-based'],
+    ['$8M','Series A, SAFE at $30M cap'],
+    ['$15M','Series A, $60M valuation'],
+    ['$25M','Series B, strategic only'],
+  ],
+
+  buzzwordPool: [
+    {label:'Network Effects', color:'#a78bfa', bg:'rgba(167,139,250,0.1)', border:'rgba(167,139,250,0.25)'},
+    {label:'Flywheel', color:'#60a5fa', bg:'rgba(96,165,250,0.1)', border:'rgba(96,165,250,0.25)'},
+    {label:'Moat', color:'#34d399', bg:'rgba(52,211,153,0.1)', border:'rgba(52,211,153,0.25)'},
+    {label:'Vertical AI', color:'#f472b6', bg:'rgba(244,114,182,0.1)', border:'rgba(244,114,182,0.25)'},
+    {label:'PLG', color:'#fb923c', bg:'rgba(251,146,60,0.1)', border:'rgba(251,146,60,0.25)'},
+    {label:'Bottom-Up', color:'#a78bfa', bg:'rgba(167,139,250,0.1)', border:'rgba(167,139,250,0.25)'},
+    {label:'10x Better', color:'#fbbf24', bg:'rgba(251,191,36,0.1)', border:'rgba(251,191,36,0.25)'},
+    {label:'Zero Churn', color:'#34d399', bg:'rgba(52,211,153,0.1)', border:'rgba(52,211,153,0.25)'},
+    {label:'AI-Native', color:'#60a5fa', bg:'rgba(96,165,250,0.1)', border:'rgba(96,165,250,0.25)'},
+    {label:'Compounding', color:'#f472b6', bg:'rgba(244,114,182,0.1)', border:'rgba(244,114,182,0.25)'},
+    {label:'Defensible', color:'#fb923c', bg:'rgba(251,146,60,0.1)', border:'rgba(251,146,60,0.25)'},
+    {label:'Unbundling', color:'#fbbf24', bg:'rgba(251,191,36,0.1)', border:'rgba(251,191,36,0.25)'},
+    {label:'Full-Stack', color:'#a78bfa', bg:'rgba(167,139,250,0.1)', border:'rgba(167,139,250,0.25)'},
+    {label:'Category Creator', color:'#60a5fa', bg:'rgba(96,165,250,0.1)', border:'rgba(96,165,250,0.25)'},
+    {label:'Missionary Founders', color:'#34d399', bg:'rgba(52,211,153,0.1)', border:'rgba(52,211,153,0.25)'},
+  ],
+
+  stages: ['Pre-Seed','Seed','Series A','Series B'],
+};
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function pick(n, arr) {
+  const copy = [...arr];
+  const result = [];
+  for (let i = 0; i < n && copy.length; i++) {
+    const idx = Math.floor(Math.random() * copy.length);
+    result.push(copy.splice(idx, 1)[0]);
+  }
+  return result;
+}
+
+let count = 0;
+
+function generate() {
+  const adj = rand(data.adjectives);
+  const noun = rand(data.nouns);
+  const suffix = rand(data.suffixes);
+  const emoji = rand(data.emojis);
+  const vertical = rand(data.verticals);
+  const target = rand(data.targets);
+  const problem = rand(data.problems)(target);
+  const solution = rand(data.solutions)(vertical, target);
+  const whyNow = rand(data.whyNows);
+  const tam = rand(data.tams);
+  const growth = rand(data.growths);
+  const users = rand(data.betaUsers);
+  const [askAmt, askNote] = rand(data.asks);
+  const words = pick(4, data.buzzwordPool);
+  const stage = rand(data.stages);
+
+  const companyName = adj + noun + suffix;
+
+  const taglines = [
+    `"The future of ${vertical} for ${target}."`,
+    `"${vertical} infrastructure, reimagined."`,
+    `"We do for ${target} what Salesforce did for sales."`,
+    `"${vertical} that doesn't suck."`,
+  ];
+
+  // Animate out
+  const card = document.getElementById('card');
+  card.classList.add('animating');
+
+  setTimeout(() => {
+    document.getElementById('logo').textContent = emoji;
+    document.getElementById('logo').style.background = `${words[0].bg}`;
+    document.getElementById('company-name').textContent = companyName;
+    document.getElementById('tagline').textContent = rand(taglines);
+    document.getElementById('stage-badge').textContent = stage;
+    document.getElementById('problem').textContent = problem;
+    document.getElementById('solution').innerHTML = solution;
+    document.getElementById('why-now').textContent = whyNow;
+    document.getElementById('tam').textContent = tam;
+    document.getElementById('growth').textContent = growth;
+    document.getElementById('users').textContent = users;
+    document.getElementById('ask-amount').textContent = askAmt;
+    document.getElementById('ask-note').textContent = `· ${askNote}`;
+
+    const bwEl = document.getElementById('buzzwords');
+    bwEl.innerHTML = '';
+    words.forEach(w => {
+      const span = document.createElement('span');
+      span.className = 'buzzword';
+      span.textContent = w.label;
+      span.style.color = w.color;
+      span.style.background = w.bg;
+      span.style.borderColor = w.border;
+      bwEl.appendChild(span);
+    });
+
+    count++;
+    document.getElementById('count').textContent = count;
+    card.classList.remove('animating');
+  }, 150);
+}
+
+document.getElementById('btn').addEventListener('click', generate);
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowRight') {
+    e.preventDefault();
+    generate();
+  }
+});
+
+generate();
+</script>
+</body>
+</html>
